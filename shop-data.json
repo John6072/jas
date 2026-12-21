@@ -1,0 +1,134 @@
+{
+ "products": [
+  {
+   "id": 1,
+   "name": "Eclipse Tee",
+   "cat": "Tops",
+   "price": 30,
+   "color": "#0B0B0B",
+   "shape": "top",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "info": "Heavy 240gsm cotton. Boxy fit, black."
+  },
+  {
+   "id": 2,
+   "name": "Halo Tee",
+   "cat": "Tops",
+   "price": 30,
+   "color": "#EDEAE3",
+   "shape": "top",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "info": "Heavy 240gsm cotton. Boxy fit, bone white."
+  },
+  {
+   "id": 3,
+   "name": "Orbit Hoodie",
+   "cat": "Tops",
+   "price": 65,
+   "color": "#2A2A2D",
+   "shape": "top",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "info": "Brushed fleece, oversized, embroidered star."
+  },
+  {
+   "id": 4,
+   "name": "Lunar Longsleeve",
+   "cat": "Tops",
+   "price": 42,
+   "color": "#8C8A84",
+   "shape": "top",
+   "sizes": [
+    "S",
+    "M",
+    "L"
+   ],
+   "info": "Soft jersey, ribbed cuffs, slate grey."
+  },
+  {
+   "id": 5,
+   "name": "Zenith Cargo Pants",
+   "cat": "Bottoms",
+   "price": 70,
+   "color": "#1B1B1D",
+   "shape": "bottom",
+   "sizes": [
+    "28",
+    "30",
+    "32",
+    "34",
+    "36"
+   ],
+   "info": "Relaxed cargo, six pockets, washed black."
+  },
+  {
+   "id": 6,
+   "name": "Stellar Joggers",
+   "cat": "Bottoms",
+   "price": 50,
+   "color": "#C9C4B8",
+   "shape": "bottom",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "info": "Tapered fit, stretch waistband, stone."
+  },
+  {
+   "id": 7,
+   "name": "Nova Zip Jacket",
+   "cat": "Outerwear",
+   "price": 98,
+   "color": "#0B0B0B",
+   "shape": "outer",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "info": "Water-resistant shell, hidden pockets."
+  },
+  {
+   "id": 8,
+   "name": "Cosmos Overshirt",
+   "cat": "Outerwear",
+   "price": 80,
+   "color": "#5A5750",
+   "shape": "outer",
+   "sizes": [
+    "S",
+    "M",
+    "L"
+   ],
+   "info": "Thick cotton twill, two chest pockets."
+  }
+ ],
+ "codes": [],
+ "fees": {
+  "Beirut": 3,
+  "Mount Lebanon": 3,
+  "North": 4,
+  "Akkar": 5,
+  "Baalbek-Hermel": 5,
+  "Bekaa": 4,
+  "South": 4,
+  "Nabatieh": 4
+ }
+}
