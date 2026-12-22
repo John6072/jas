@@ -269,7 +269,9 @@ function openProduct(id){
   if(avail()<qty)return sync();
   const ex=bag.find(i=>i.id===pick.id&&i.size===size&&(i.color||"")===(cur||""));
   if(ex)ex.qty+=qty;else bag.push({id:pick.id,name:pick.name,price:+pick.price,size,color:cur||"",qty});
-  upd();openCheckout();
+  upd();closePanel();
+  let n=$("added");if(!n){n=document.createElement("div");n.id="added";n.className="toast";n.setAttribute("role","status");document.body.appendChild(n)}
+  n.textContent="Added to your bag";n.hidden=false;clearTimeout(n.t);n.t=setTimeout(()=>{n.hidden=true},2000);
  };
  paint();paintSizes();sync();show();
 }
