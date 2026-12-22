@@ -338,6 +338,7 @@ function submit(){
  if(MAIL_URL)fetch(MAIL_URL,{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({no,items:bag.map(i=>({id:i.id,qty:i.qty,size:i.size,color:i.color})),gov:$("f_gov").value,code:form.code,name:v("f_name"),phone:v("f_phone"),area:`${town}, ${$("f_dist").value}`,address:v("f_addr"),notes:v("f_notes")})}).catch(()=>{});
  const wa=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
  $("panel").innerHTML=`<button class="x" onclick="closePanel()">Close</button><h2>One last step</h2><p class="msg">Press send in WhatsApp to confirm your order.</p><a class="cta" href="${wa}">Open WhatsApp</a>`;
+ bag=[];form={pay:"cod",code:""};upd(); // empty the cart once the order is on its way
  location.href=wa;
 }
 
