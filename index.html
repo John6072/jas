@@ -331,11 +331,14 @@ function submit(){
  Object.assign(form,{name:v("f_name"),phone:v("f_phone")});
  const text=`New order · AURA\n\n`+bag.map(i=>`• ${i.name} (${i.color?i.color+", ":""}${i.size}) × ${i.qty} – ${m(i.price*i.qty)}`).join("\n")+`\n\nSubtotal: ${m(sub())}`+(r.disc?`\nDiscount (${form.code}): -${m(r.disc)}`:"")+`\nDelivery: ${m(r.ship)}\nTotal: ${m(r.total)}\nPayment: Cash on delivery\n\nName: ${v("f_name")}\nPhone: ${v("f_phone")}\nArea: ${town}, ${$("f_dist").value}, ${$("f_gov").value}\nAddress: ${v("f_addr")}`+(v("f_notes")?`\nNotes: ${v("f_notes")}`:"");
  const no=Date.now().toString(36).toUpperCase().slice(-6);
- receipt=makePdf(text.split("\n").slice(2),no);
- const msg=text+`\nReceipt: ${no}\nCheck: ${bag.map(i=>i.id+"x"+i.qty).join(".")}|${$("f_gov").value}|${r.disc||!r.ship?form.code:""}`;
+ const area=`${town}, ${$("f_dist").value}, ${$("f_gov").value}`;
+ // WhatsApp gets the order details with no prices
+ const msg=`Hello, I have placed an order.\nOrder no: ${no}\n\n`+bag.map(i=>`• ${i.name} (${i.color?i.color+", ":""}${i.size}) × ${i.qty}`).join("\n")+`\n\nName: ${v("f_name")}\nPhone: ${v("f_phone")}\nLocation: ${area}\nAddress: ${v("f_addr")}`+(v("f_notes")?`\nNotes: ${v("f_notes")}`:"")+`\n\nCheck: ${bag.map(i=>i.id+"x"+i.qty).join(".")}|${$("f_gov").value}|${r.disc||!r.ship?form.code:""}`;
+ // the email is sent by your Google script, with the prices
  if(MAIL_URL)fetch(MAIL_URL,{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({no,items:bag.map(i=>({id:i.id,qty:i.qty,size:i.size,color:i.color})),gov:$("f_gov").value,code:form.code,name:v("f_name"),phone:v("f_phone"),area:`${town}, ${$("f_dist").value}`,address:v("f_addr"),notes:v("f_notes")})}).catch(()=>{});
  const wa=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
- $("panel").innerHTML=`<button class="x" onclick="closePanel()">Close</button><h2>Almost done</h2><p class="msg">Total: <b style="color:var(--ink)">${m(r.total)}</b></p><a class="cta" target="_blank" rel="noopener noreferrer" href="${wa}">1. Send order on WhatsApp</a><button class="cta" style="background:none;color:var(--ink);border:1px solid var(--ink)" onclick="sendPdf()">2. Send or save PDF receipt</button><p class="msg">We confirm by WhatsApp, then deliver. You pay when it arrives.</p>`;
+ $("panel").innerHTML=`<button class="x" onclick="closePanel()">Close</button><h2>One last step</h2><p class="msg">Press send in WhatsApp to confirm your order.</p><a class="cta" href="${wa}">Open WhatsApp</a>`;
+ location.href=wa;
 }
 
 const hero=$("hero"),aura=$("aura");
@@ -357,27 +360,6 @@ addEventListener("scroll",shine,{passive:true});shine();
   if(!still)requestAnimationFrame(draw)}
  addEventListener("resize",size);size();if(!still)requestAnimationFrame(draw);
 })();
-
-// ===== PDF receipt =====
-let receipt=null;
-function makePdf(lines,no){
- const c=document.createElement("canvas"),x=c.getContext("2d");c.width=1000;
- const rows=[];x.font="28px Arial,sans-serif";
- lines.forEach(l=>{let cur="";[...l].forEach(ch=>{if(x.measureText(cur+ch).width>880){rows.push(cur);cur=""}cur+=ch});rows.push(cur)});
- c.height=Math.max(1400,260+rows.length*44);
- x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#000";
- x.font="64px Georgia,serif";x.fillText("AURA",60,110);x.font="28px Arial,sans-serif";x.fillText("Receipt "+no+"  ·  "+new Date().toLocaleDateString("en-GB"),60,165);
- rows.forEach((l,i)=>x.fillText(l,60,240+i*44));
- const bin=atob(c.toDataURL("image/jpeg",.9).split(",")[1]),h=Math.round(595*c.height/c.width),draw=`q 595 0 0 ${h} 0 0 cm /I Do Q`;
- const obj=["<</Type/Catalog/Pages 2 0 R>>","<</Type/Pages/Kids[3 0 R]/Count 1>>",`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 ${h}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>`,`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${bin.length}>>stream\n${bin}\nendstream`,`<</Length ${draw.length}>>stream\n${draw}\nendstream`];
- let out="%PDF-1.4\n";const at=obj.map((o,i)=>{const p=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return p});
- const xr=out.length;out+=`xref\n0 6\n0000000000 65535 f \n`+at.map(p=>String(p).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
- return new File([Uint8Array.from(out,ch=>ch.charCodeAt(0))],`AURA-${no}.pdf`,{type:"application/pdf"});
-}
-function sendPdf(){
- if(navigator.canShare&&navigator.canShare({files:[receipt]}))return navigator.share({files:[receipt]}).catch(()=>{});
- const u=URL.createObjectURL(receipt),a=document.createElement("a");a.href=u;a.download=receipt.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-}
 
 // ===== Check an order against store prices =====
 function vCheck(){return`<h2 class="h3" style="margin-top:0">Check an order</h2><div class="card2 fm"><label>Paste the customer’s WhatsApp message<textarea id="k_in" rows="8"></textarea></label><button class="cta" onclick="checkOrder()">Show the real total</button><div id="k_out" class="msg"></div></div>`}
