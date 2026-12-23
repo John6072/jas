@@ -426,8 +426,11 @@ const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)
 const exportData=()=>({products:Object.values(D.products).sort((a,b)=>a.id-b.id),codes:Object.values(D.codes).sort((a,b)=>a.code<b.code?-1:1),fees:D.settings.fees,categories:D.settings.cats.list});
 const pubData=()=>({products:[...PUB.products].sort((a,b)=>a.id-b.id),codes:[...PUB.codes].sort((a,b)=>a.code<b.code?-1:1),fees:PUB.fees,categories:PUB.categories});
 const unpub=()=>!!D&&canon(exportData())!==canon(pubData());
+// a saved draft is only reused if the website hasn’t changed since it was started
+const stamp=()=>{let h=5381;for(const ch of canon(pubData()))h=(h*33^ch.charCodeAt(0))>>>0;return h};
+const fresh=()=>({...normD(PUB),base:stamp()});
 function enterAdmin(){
- if(!D){const d=lsGet(LS,null);if(d&&d.products&&d.codes&&d.settings){if(!d.settings.cats)d.settings.cats={list:[...PUB.categories]};D=d}else D=normD(PUB);SALES=lsGet(LSS,{});wire()}
+ if(!D){const d=lsGet(LS,null);if(d&&d.products&&d.codes&&d.settings&&(d.base===stamp()||!PUB.products.length)){if(!d.settings.cats)d.settings.cats={list:[...PUB.categories]};D=d}else{D=fresh();lsSet(LS,D)}SALES=lsGet(LSS,{});wire()}
  ["products","codes","settings"].forEach(fire);renderAdmin();
 }
 function exitAdmin(){applyPub();renderBar();renderGrid()}
@@ -469,7 +472,7 @@ async function dlAll(btn){
  btn.disabled=false;btn.textContent="Download my changes (zip)";
 }
 function dlData(){dl.save({filename:"shop-data.json",data:dataJson()}).then(()=>flash("Downloaded")).catch(()=>flash("Download didn’t finish"))}
-function discard(){if(delId!=="discard"){delId="discard";renderAdmin();return}delId=null;try{localStorage.removeItem(LS)}catch(e){}D=normD(PUB);["products","codes","settings"].forEach(fire);flash("Changes discarded");renderAdmin()}
+function discard(){if(delId!=="discard"){delId="discard";renderAdmin();return}delId=null;try{localStorage.removeItem(LS)}catch(e){}D=fresh();["products","codes","settings"].forEach(fire);flash("Changes discarded");renderAdmin()}
 function pubCard(){const ch=unpub();return`<h2 class="h3">Publish to your website</h2><div class="card2"><p class="msg" style="margin-bottom:12px">${ch?"You have unpublished changes.":"Everything is published."} Customers only see changes after you update <b>shop-data.json</b> on GitHub.</p><ol class="msg" style="padding-inline-start:18px;margin:0 0 14px;line-height:1.7"><li>Tap Download my changes, then unzip the file.</li><li>On GitHub, upload the new photos into the <b>images</b> folder.</li><li>Then upload <b>shop-data.json</b> to the main page.</li></ol><button class="cta" onclick="dlAll(this)">Download my changes (zip)</button><button class="lnk" style="margin-top:12px" onclick="dlData()">Download shop-data.json only</button><button class="lnk" style="margin-top:12px" onclick="shrinkPhotos(this)">Shrink photos</button><button class="lnk" style="margin-top:12px" onclick="copyData()">Or copy the data instead</button>${ch?`<button class="lnk" style="margin-top:12px" onclick="discard()">${delId==="discard"?"Tap again to discard changes":"Discard my changes"}</button>`:""}</div>`}
 function wire(){
  db.collection("products").onSnapshot(s=>{inDb=s.docs.length;PRODUCTS=s.docs.map(d=>d.data()).sort((a,b)=>a.id-b.id);renderBar();renderGrid();re()},()=>{});
