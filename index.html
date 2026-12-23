@@ -371,6 +371,21 @@ setTimeout(()=>{const c=document.createElement("canvas"),x=c.getContext("2d");if
 },10000);
 
 // ===== Check an order against store prices =====
+// orders saved by the Google script
+let WEB=null,webMsg="";
+const keyGet=()=>{try{return localStorage.getItem("aura_orders_key")||""}catch(e){return""}};
+function webCard(){
+ return`<h2 class="h3" style="margin-top:0">Website orders</h2><div class="card2 fm"><label>Orders key<input id="o_key" type="password" value="${esc(keyGet())}"></label><button class="cta" onclick="loadOrders(this)">Show website orders</button><p class="msg">${esc(webMsg)}</p></div>`+(WEB||[]).map(o=>`<div class="card2"><b>${esc(o[2])}</b> · $${esc(o[9])}<p class="msg">${esc(o[0])} · No. ${esc(o[1])}</p><p>${esc(o[8])}</p><p class="msg">${[o[3],o[4],o[5],o[6],o[7]].filter(Boolean).map(esc).join("<br>")}</p></div>`).join("");
+}
+async function loadOrders(btn){
+ const key=$("o_key").value.trim();btn.disabled=true;btn.textContent="Loading…";
+ try{
+  const res=await fetch(MAIL_URL,{method:"POST",body:JSON.stringify({action:"orders",key})}),j=await res.json();
+  if(j.orders){WEB=j.orders;webMsg=WEB.length?"":"No website orders yet.";try{localStorage.setItem("aura_orders_key",key)}catch(e){}}
+  else{WEB=null;webMsg="Wrong key. It must match ORDERS_KEY in your script."}
+ }catch(e){webMsg="Couldn’t load. Check that the newest script is deployed."}
+ renderAdmin();
+}
 function vCheck(){return`<h2 class="h3" style="margin-top:0">Check an order</h2><div class="card2 fm"><label>Paste the customer’s WhatsApp message<textarea id="k_in" rows="8"></textarea></label><button class="cta" onclick="checkOrder()">Show the real total</button><div id="k_out" class="msg"></div></div>`}
 function checkOrder(){
  const out=$("k_out"),k=$("k_in").value.match(/Check: ([\dx.]+)\|([^|\n]+)\|([A-Z0-9_-]*)/);
@@ -498,7 +513,7 @@ function renderAdmin(){
  }
  A.querySelectorAll(".an button").forEach(b=>b.setAttribute("aria-current",b.dataset.k===(["over","codes","set","check"].includes(tab)?"more":tab)));
  const B=$("ab"),st=B.scrollTop;
- B.innerHTML=(unpub()&&tab!=="pub"?`<div class="card2 top"><span>Customers can’t see your changes yet.</span><button class="cta sm" onclick="tab='pub';renderAdmin()">Publish</button></div>`:"")+(["over","codes","set","check"].includes(tab)?`<button class="lnk" onclick="tab='more';renderAdmin()">← Back</button>`:"")+({check:vCheck,sec:vSec,more:vMore,pub:pubCard,over:vOver,prod:vProd,sales:vSales,codes:vCodes,set:vSet})[tab]();
+ B.innerHTML=(unpub()&&tab!=="pub"?`<div class="card2 top"><span>Customers can’t see your changes yet.</span><button class="cta sm" onclick="tab='pub';renderAdmin()">Publish</button></div>`:"")+(["over","codes","set","check"].includes(tab)?`<button class="lnk" onclick="tab='more';renderAdmin()">← Back</button>`:"")+(tab==="sales"?webCard():"")+({check:vCheck,sec:vSec,more:vMore,pub:pubCard,over:vOver,prod:vProd,sales:vSales,codes:vCodes,set:vSet})[tab]();
  B.scrollTop=st;if(tab==="sales")fillSizes();if(tab==="prod"&&view==="edit"&&sizeAdd&&$("a_newsize"))$("a_newsize").focus();
 }
 function vOver(){
