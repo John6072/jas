@@ -131,6 +131,12 @@ input:disabled,select:disabled{opacity:.5}
 .pay{display:flex;gap:8px}.pay label{flex:1;flex-direction:row;align-items:center;border:1px solid var(--line);padding:11px;color:var(--ink)}
 .err{color:#ff7a6b;min-height:1.2em;margin:0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.brand img,.hero img{height:auto;aspect-ratio:1}
+.card{cursor:pointer}
+.pic.slide{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.pic.slide::-webkit-scrollbar{display:none}
+.pic.slide img{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+@keyframes glintin{from{opacity:0}}
 </style>
 </head>
 <body>
@@ -216,6 +222,7 @@ function renderGrid(){
  [...$("grid").querySelectorAll(".pic img:first-child")].slice(0,4).forEach(i=>{i.loading="eager";i.fetchPriority="high"});
 }
 $("grid").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".card")){e.preventDefault();e.target.click()}};
+$("grid").onpointermove=e=>{const b=e.pointerType==="mouse"&&e.target.closest(".pic.slide");if(!b)return;const r=b.getBoundingClientRect(),n=b.children.length,i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n)));b.scrollLeft=i*b.clientWidth};
 $("grid").onclick=e=>{const c=e.target.closest(".card");if(c)openProduct(+c.dataset.id)};
 
 const show=()=>{$("panel").dataset.admin="";$("panel").classList.add("on");$("scrim").classList.add("on")};
@@ -352,8 +359,8 @@ function mv(e){const r=hero.getBoundingClientRect();aura.style.left=(e.clientX-r
 hero.addEventListener("pointermove",mv);hero.addEventListener("pointerdown",mv);
 
 // silver glints drifting behind the main page
-(()=>{const c=document.createElement("canvas"),x=c.getContext("2d");if(!x)return;
- c.setAttribute("aria-hidden","true");c.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none";document.body.prepend(c);
+setTimeout(()=>{const c=document.createElement("canvas"),x=c.getContext("2d");if(!x)return;
+ c.setAttribute("aria-hidden","true");c.style.cssText="animation:glintin 2s;position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none";document.body.prepend(c);
  const still=matchMedia("(prefers-reduced-motion:reduce)").matches,P=Array.from({length:22},(_,i)=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.6,t:Math.random()*6.3,star:i%6===0}));
  let ink;let last=0;const size=()=>{ink=getComputedStyle(document.body).color;const d=Math.min(2,devicePixelRatio||1);c.width=innerWidth*d;c.height=innerHeight*d;x.setTransform(d,0,0,d,0,0);if(still)draw(0)};
  function draw(ms){if(!still&&(ms-last<32||!$("adm").hidden)){requestAnimationFrame(draw);return}last=ms;x.clearRect(0,0,innerWidth,innerHeight);x.fillStyle=ink;x.shadowColor=ink;x.shadowBlur=8;
@@ -361,7 +368,7 @@ hero.addEventListener("pointermove",mv);hero.addEventListener("pointerdown",mv);
    if(p.star){const R=p.r*(2+tw*3);x.moveTo(X,Y-R);x.quadraticCurveTo(X,Y,X+R,Y);x.quadraticCurveTo(X,Y,X,Y+R);x.quadraticCurveTo(X,Y,X-R,Y);x.quadraticCurveTo(X,Y,X,Y-R)}else x.arc(X,Y,p.r,0,7);x.fill()});
   if(!still)requestAnimationFrame(draw)}
  addEventListener("resize",size);matchMedia("(prefers-color-scheme:dark)").addEventListener("change",size);size();if(!still)requestAnimationFrame(draw);
-})();
+},10000);
 
 // ===== Check an order against store prices =====
 function vCheck(){return`<h2 class="h3" style="margin-top:0">Check an order</h2><div class="card2 fm"><label>Paste the customer’s WhatsApp message<textarea id="k_in" rows="8"></textarea></label><button class="cta" onclick="checkOrder()">Show the real total</button><div id="k_out" class="msg"></div></div>`}
