@@ -399,9 +399,15 @@ async function loadOrders(btn){
 // what was ordered: from the saved data, or read back from the text for older orders
 function webItems(o){
  try{const a=JSON.parse(o[11]);if(Array.isArray(a))return a.map(x=>({id:+x.id,c:String(x.c||""),s:String(x.s||""),q:+x.q||1}))}catch(e){}
- return String(o[8]||"").split(", ").map(t=>{const k=t.match(/^(.+) (\S+) x(\d+)$/),p=k&&PRODUCTS.find(x=>x.name===k[1]);if(!p)return null;const u=k[2].split("/");return{id:p.id,c:u.length>1?u[0]:"",s:u[u.length-1],q:+k[3]}}).filter(Boolean);
+ // older orders only have text like "Hoodie Lavender Purple/S x1": match the product name AND the color
+ const all=PRODUCTS.concat(PUB.products).sort((a,b)=>b.name.length-a.name.length);
+ return String(o[8]||"").split(", ").map(t=>{const k=t.match(/^(.+) x(\d+)$/);if(!k)return null;
+  for(const p of all){if(!k[1].startsWith(p.name+" "))continue;
+   const u=k[1].slice(p.name.length+1).split("/"),c=u.length>1?u[0]:"";
+   if(!c||(p.colors||[]).some(x=>x.name===c))return{id:p.id,c,s:u[u.length-1],q:+k[2]}}
+  return null}).filter(Boolean);
 }
-const thumbs=items=>`<div class="ots">${items.map(i=>{const p=PRODUCTS.find(x=>x.id===i.id);return p?`<span class="ot" title="${esc(p.name)}${i.c?" · "+esc(i.c):""}${i.s?" · "+esc(i.s):""}">${pic(p,i.c||undefined)}${i.q>1?`<i class="oq">×${i.q}</i>`:""}</span>`:""}).join("")}</div>`;
+const thumbs=items=>`<div class="ots">${items.map(i=>{const p=PRODUCTS.find(x=>x.id===i.id)||PUB.products.find(x=>x.id===i.id);return p?`<span class="ot" title="${esc(p.name)}${i.c?" · "+esc(i.c):""}${i.s?" · "+esc(i.s):""}">${pic(p,i.c||undefined)}${i.q>1?`<i class="oq">×${i.q}</i>`:""}</span>`:""}).join("")}</div>`;
 const ordChk=(k,id,st)=>`<div class="chk">${["Paid","Delivered","Cancelled"].map(x=>`<label><input type="checkbox" ${st===x?"checked":""} onchange="setOrd('${k}',${q(id)},'${x}',this.checked)"> ${x}</label>`).join("")}</div>`;
 function setOrd(k,id,x,on){const v=on?x:"New";if(k==="l")setSt(String(id),v).then(()=>renderAdmin());else webStatus(+id,v)}
 async function webStatus(i,v){
