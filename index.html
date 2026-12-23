@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>window.SD=fetch("shop-data.json",{cache:"no-cache"}).catch(()=>null)</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#050505;--surface:#111113;--ink:#F3F1EC;--mute:#9A978F;--line:#2A2A2D;--glow:rgba(235,235,245,.22);--btn:#F3F1EC;--btnt:#050505;--serif:"Cormorant Garamond",Georgia,serif;--sans:"Jost",system-ui,-apple-system,sans-serif;color-scheme:dark;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -212,7 +212,7 @@ function renderGrid(){
  if(cat!=="All"&&!CATS.includes(cat))cat="All";
  $("grid").innerHTML=PRODUCTS.filter(p=>(cat==="All"||p.cat===cat)&&fits(p)).map(p=>{const cs=vrs(p),c0=cs[0]&&cs[0].name;const all=[...new Set([...imgsOf(p,c0),...(p.imgs||[]),...cs.flatMap(c=>c.imgs||[])].filter(x=>IMGOK.test(x||"")))].slice(0,8);
  return`<div class="card" role="button" tabindex="0" data-id="${+p.id}"><div class="pic${all.length>1?" slide":""}">${all.length>1?all.map(k=>`<img src="${k}" alt="${esc(p.name)}" loading="lazy" decoding="async">`).join(""):pic(p,c0)}</div><b>${esc(p.name)}</b><small>${out(p)?"Sold out":m(+p.price)}</small>${cs.length>1?`<span class="dots">${cs.slice(0,6).map(c=>`<i class="sw s" style="background:${col(c.hex)}" title="${esc(c.name)}"></i>`).join("")}</span>`:""}</div>`}).join("")||'<p class="msg">Coming soon.</p>';
- $("grid").querySelectorAll("img").forEach(i=>{const k=i.getAttribute("src"),m=/^(images\/\w+)-(\d+)\.webp$/.exec(k);if(m&&m[2]>440){i.sizes="(max-width:700px) 33vw, 300px";i.srcset=`${m[1]}-s.webp 400w, ${k} ${m[2]}w`}});
+ $("grid").querySelectorAll("img").forEach(i=>{const k=i.getAttribute("src"),m=/^(images\/\w+)-(\d+)\.(webp|jpg)$/.exec(k);if(m&&m[2]>440){i.sizes="(max-width:700px) 33vw, 300px";i.srcset=`${m[1]}-s.${m[3]} 400w, ${k} ${m[2]}w`}});
  [...$("grid").querySelectorAll(".pic img:first-child")].slice(0,4).forEach(i=>{i.loading="eager";i.fetchPriority="high"});
 }
 $("grid").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".card")){e.preventDefault();e.target.click()}};
@@ -296,6 +296,7 @@ function totals(gov){
 function openCheckout(){
  $("panel").innerHTML=`<button class="x" onclick="closePanel()">${t("Close")}</button><h2>${t("Delivery details")}</h2>
  <label>${t("Full name")}<input id="f_name" maxlength="80" autocomplete="name" value="${esc(form.name||"")}"></label>
+ <label>${t("Email")}<input id="f_mail" type="email" maxlength="100" autocomplete="email" placeholder="you@example.com" oninput="this.setCustomValidity('');form.mail=this.value" value="${esc(form.mail||"")}"></label>
  <label>${t("Phone (Lebanon)")}<input id="f_phone" maxlength="20" inputmode="tel" placeholder="76 123 456" autocomplete="tel" value="${esc(form.phone||"")}"></label>
  <label>${t("Governorate")}<select id="f_gov">${opts(Object.keys(AREAS),t("Select governorate"))}</select></label>
  <label>${t("District")}<select id="f_dist" disabled></select></label>
@@ -324,6 +325,7 @@ function openCheckout(){
 }
 function submit(){
  const v=id=>$(id).value.replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,200),err=x=>{$("err").textContent=x};
+ if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/.test(v("f_mail"))){$("f_mail").focus();$("f_mail").setCustomValidity("Enter a valid email");$("f_mail").reportValidity();return}
  const phone=v("f_phone").replace(/[\s-]/g,"").replace(/^(\+961|00961)/,"");
  const town=$("f_town").value==="Other town / village"?v("f_other"):$("f_town").value;
  if(!v("f_name"))return err("Enter your full name.");
@@ -331,14 +333,14 @@ function submit(){
  if(!$("f_gov").value||!$("f_dist").value||!town)return err("Select your governorate, district and town.");
  if(!v("f_addr"))return err("Enter your street and building.");
  const r=totals($("f_gov").value);
- Object.assign(form,{name:v("f_name"),phone:v("f_phone")});
+ Object.assign(form,{mail:v("f_mail"),name:v("f_name"),phone:v("f_phone")});
  const text=`New order · AURA\n\n`+bag.map(i=>`• ${i.name} (${i.color?i.color+", ":""}${i.size}) × ${i.qty} – ${m(i.price*i.qty)}`).join("\n")+`\n\nSubtotal: ${m(sub())}`+(r.disc?`\nDiscount (${form.code}): -${m(r.disc)}`:"")+`\nDelivery: ${m(r.ship)}\nTotal: ${m(r.total)}\nPayment: Cash on delivery\n\nName: ${v("f_name")}\nPhone: ${v("f_phone")}\nArea: ${town}, ${$("f_dist").value}, ${$("f_gov").value}\nAddress: ${v("f_addr")}`+(v("f_notes")?`\nNotes: ${v("f_notes")}`:"");
  const no=Date.now().toString(36).toUpperCase().slice(-6);
  const area=`${town}, ${$("f_dist").value}, ${$("f_gov").value}`;
  // WhatsApp gets the order details with no prices
  const msg=`Hello, I have placed an order.\nOrder no: ${no}\n\n`+bag.map(i=>`• ${i.name} (${i.color?i.color+", ":""}${i.size}) × ${i.qty}`).join("\n")+`\n\nName: ${v("f_name")}\nPhone: ${v("f_phone")}\nLocation: ${area}\nAddress: ${v("f_addr")}`+(v("f_notes")?`\nNotes: ${v("f_notes")}`:"")+`\n\nCheck: ${bag.map(i=>i.id+"x"+i.qty).join(".")}|${$("f_gov").value}|${r.disc||!r.ship?form.code:""}`;
  // the email is sent by your Google script, with the prices
- if(MAIL_URL)fetch(MAIL_URL,{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({no,items:bag.map(i=>({id:i.id,qty:i.qty,size:i.size,color:i.color})),gov:$("f_gov").value,code:form.code,name:v("f_name"),phone:v("f_phone"),area:`${town}, ${$("f_dist").value}`,address:v("f_addr"),notes:v("f_notes")})}).catch(()=>{});
+ if(MAIL_URL)fetch(MAIL_URL,{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({no,items:bag.map(i=>({id:i.id,qty:i.qty,size:i.size,color:i.color})),gov:$("f_gov").value,code:form.code,name:v("f_name"),email:v("f_mail"),phone:v("f_phone"),area:`${town}, ${$("f_dist").value}`,address:v("f_addr"),notes:v("f_notes")})}).catch(()=>{});
  const wa=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
  $("panel").innerHTML=`<button class="x" onclick="closePanel()">Close</button><h2>One last step</h2><p class="msg">Press send in WhatsApp to confirm your order.</p><a class="cta" href="${wa}">Open WhatsApp</a>`;
  bag=[];form={pay:"cod",code:""};upd(); // empty the cart once the order is on its way
@@ -426,9 +428,42 @@ function preview(){$("adm").hidden=true;$("pvb").hidden=false}
 $("pvb").onclick=()=>{$("pvb").hidden=true;renderAdmin()};
 const dataJson=()=>JSON.stringify(exportData(),null,1);
 function copyData(){navigator.clipboard.writeText(dataJson()).then(()=>flash("Copied. Paste it into shop-data.json on GitHub")).catch(()=>flash("Couldn’t copy. Use Download instead"))}
+// one zip: shop-data.json plus every new photo as its own file (and a small phone copy)
+const crc32=b=>{let c=~0;for(const x of b){c^=x;for(let k=0;k<8;k++)c=c>>>1^0xedb88320&-(c&1)}return~c>>>0};
+function makeZip(files){
+ const u16=n=>[n&255,n>>8&255],u32=n=>[...u16(n&65535),...u16(n>>>16)],parts=[],dir=[];let at=0;
+ for(const[name,data]of files){const nm=new TextEncoder().encode(name),meta=[...u16(0),...u16(0),...u16(0),...u16(33),...u32(crc32(data)),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0)];
+  const head=new Uint8Array([...u32(0x04034b50),...u16(20),...meta]);parts.push(head,nm,data);
+  dir.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...meta,...u16(0),...u16(0),...u16(0),...u32(0),...u32(at)]),nm);at+=head.length+nm.length+data.length}
+ const len=dir.reduce((n,a)=>n+a.length,0);
+ return new Blob([...parts,...dir,new Uint8Array([...u32(0x06054b50),...u32(0),...u16(files.length),...u16(files.length),...u32(len),...u32(at),...u16(0)])],{type:"application/zip"});
+}
+async function dlAll(btn){
+ btn.disabled=true;btn.textContent="Preparing…";
+ try{
+  const data=JSON.parse(dataJson()),done=new Map(),files=[];
+  const bytes=u=>Uint8Array.from(atob(u.split(",")[1]),c=>c.charCodeAt(0));
+  const one=async u=>{
+   if(!u.startsWith("data:image/"))return u;
+   if(done.has(u))return done.get(u);
+   const im=new Image();im.src=u;await im.decode();
+   const draw=(w,type)=>{const c=document.createElement("canvas");c.width=w;c.height=Math.round(im.height*w/im.width);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c.toDataURL(type,.82)};
+   let full=u;if(!u.startsWith("data:image/webp")){const n=draw(im.width,"image/webp");if(n.startsWith("data:image/webp")&&n.length<u.length)full=n}
+   const webp=full.startsWith("data:image/webp"),ext=webp?"webp":"jpg",b=bytes(full);
+   const id=[...new Uint8Array(await crypto.subtle.digest("SHA-1",b))].slice(0,5).map(x=>x.toString(16).padStart(2,"0")).join("");
+   const path=`images/${id}-${im.width}.${ext}`;files.push([path,b]);
+   if(im.width>440)files.push([`images/${id}-s.${ext}`,bytes(draw(400,webp?"image/webp":"image/jpeg"))]);
+   done.set(u,path);return path};
+  for(const p of data.products)for(const o of[p,...(p.colors||[])])if(o.imgs)o.imgs=await Promise.all(o.imgs.map(one));
+  files.unshift(["shop-data.json",new TextEncoder().encode(JSON.stringify(data))]);
+  const url=URL.createObjectURL(makeZip(files)),a=document.createElement("a");a.href=url;a.download="aura-upload.zip";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  flash(`Downloaded. ${files.length-1} photo files inside.`);
+ }catch(e){flash("Download didn’t finish")}
+ btn.disabled=false;btn.textContent="Download my changes (zip)";
+}
 function dlData(){dl.save({filename:"shop-data.json",data:dataJson()}).then(()=>flash("Downloaded")).catch(()=>flash("Download didn’t finish"))}
 function discard(){if(delId!=="discard"){delId="discard";renderAdmin();return}delId=null;try{localStorage.removeItem(LS)}catch(e){}D=normD(PUB);["products","codes","settings"].forEach(fire);flash("Changes discarded");renderAdmin()}
-function pubCard(){const ch=unpub();return`<h2 class="h3">Publish to your website</h2><div class="card2"><p class="msg" style="margin-bottom:12px">${ch?"You have unpublished changes.":"Everything is published."} Customers only see changes after you update <b>shop-data.json</b> on GitHub.</p><ol class="msg" style="padding-inline-start:18px;margin:0 0 14px;line-height:1.7"><li>Tap Download below.</li><li>On GitHub, tap <b>Add file</b>, then <b>Upload files</b>.</li><li>Choose the file named <b>shop-data.json</b> and tap <b>Commit changes</b>.</li></ol><button class="cta" onclick="dlData()">Download shop-data.json</button><button class="lnk" style="margin-top:12px" onclick="shrinkPhotos(this)">Shrink photos</button><button class="lnk" style="margin-top:12px" onclick="copyData()">Or copy the data instead</button>${ch?`<button class="lnk" style="margin-top:12px" onclick="discard()">${delId==="discard"?"Tap again to discard changes":"Discard my changes"}</button>`:""}</div>`}
+function pubCard(){const ch=unpub();return`<h2 class="h3">Publish to your website</h2><div class="card2"><p class="msg" style="margin-bottom:12px">${ch?"You have unpublished changes.":"Everything is published."} Customers only see changes after you update <b>shop-data.json</b> on GitHub.</p><ol class="msg" style="padding-inline-start:18px;margin:0 0 14px;line-height:1.7"><li>Tap Download my changes, then unzip the file.</li><li>On GitHub, upload the new photos into the <b>images</b> folder.</li><li>Then upload <b>shop-data.json</b> to the main page.</li></ol><button class="cta" onclick="dlAll(this)">Download my changes (zip)</button><button class="lnk" style="margin-top:12px" onclick="dlData()">Download shop-data.json only</button><button class="lnk" style="margin-top:12px" onclick="shrinkPhotos(this)">Shrink photos</button><button class="lnk" style="margin-top:12px" onclick="copyData()">Or copy the data instead</button>${ch?`<button class="lnk" style="margin-top:12px" onclick="discard()">${delId==="discard"?"Tap again to discard changes":"Discard my changes"}</button>`:""}</div>`}
 function wire(){
  db.collection("products").onSnapshot(s=>{inDb=s.docs.length;PRODUCTS=s.docs.map(d=>d.data()).sort((a,b)=>a.id-b.id);renderBar();renderGrid();re()},()=>{});
  db.collection("codes").onSnapshot(s=>{CODES=s.docs.map(d=>d.data());re()},()=>{});
