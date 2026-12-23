@@ -62,6 +62,13 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;
 .step input{width:52px;text-align:center;border:0;border-inline:1px solid var(--line);padding:8px 0;background:transparent;-moz-appearance:textfield}
 .step input::-webkit-inner-spin-button,.step input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .step button:disabled{opacity:.3}
+.ots{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ot{position:relative;display:block;width:46px;aspect-ratio:4/5;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+.ot img,.ot svg{width:100%;height:100%;object-fit:cover}
+.oq{position:absolute;right:0;bottom:0;font-style:normal;font-size:.65rem;background:var(--btn);color:var(--btnt);padding:0 4px}
+.chk{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.chk label{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.chk input{width:22px;height:22px;padding:0}
 html{touch-action:manipulation}
 button,.sz,.chip,.tb{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--line);margin-inline-end:8px;vertical-align:-2px}
@@ -227,7 +234,7 @@ $("grid").onclick=e=>{const c=e.target.closest(".card");if(c)openProduct(+c.data
 
 const show=()=>{$("panel").dataset.admin="";$("panel").classList.add("on");$("scrim").classList.add("on")};
 function closePanel(){$("panel").classList.remove("on");$("scrim").classList.remove("on")}
-function hide(){unlocked=false;clearTimeout(idleT);closePanel();$("pvb").hidden=true;const A=$("adm");A.hidden=true;A.innerHTML="";delete A.dataset.init;if(D)exitAdmin()}
+function hide(){unlocked=false;clearTimeout(idleT);closePanel();$("pvb").hidden=true;const A=$("adm");A.hidden=true;A.innerHTML="";delete A.dataset.init;WEB=null;webMsg="";if(D)exitAdmin()}
 $("scrim").onclick=closePanel;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("adm").hidden)closePanel()});
 
@@ -372,20 +379,42 @@ setTimeout(()=>{const c=document.createElement("canvas"),x=c.getContext("2d");if
 
 // ===== Check an order against store prices =====
 // orders saved by the Google script
-let WEB=null,webMsg="";
+let WEB=null,webMsg="",webBusy=false;
 const keyGet=()=>{try{return localStorage.getItem("aura_orders_key")||""}catch(e){return""}};
 function webCard(){
- return`<h2 class="h3" style="margin-top:0">Website orders</h2><div class="card2 fm"><label>Orders key<input id="o_key" type="password" value="${esc(keyGet())}"></label><button class="cta" onclick="loadOrders(this)">Show website orders</button><p class="msg">${esc(webMsg)}</p></div>`+(WEB||[]).map(o=>`<div class="card2"><b>${esc(o[2])}</b> · $${esc(o[9])}<p class="msg">${esc(o[0])} · No. ${esc(o[1])}</p><p>${esc(o[8])}</p><p class="msg">${[o[3],o[4],o[5],o[6],o[7]].filter(Boolean).map(esc).join("<br>")}</p></div>`).join("");
+ if(WEB)return`<div class="top" style="margin-bottom:14px"><span class="msg">Website orders loaded: ${WEB.length}</span><button class="lnk" onclick="loadOrders(this)">Refresh</button></div>`;
+ return`<h2 class="h3" style="margin-top:0">Website orders</h2><div class="card2 fm"><label>Orders key<input id="o_key" type="password" value="${esc(keyGet())}"></label><button class="cta" onclick="loadOrders(this)">Show website orders</button><p class="msg">${esc(webMsg)}</p></div>`;
 }
 async function loadOrders(btn){
- const key=$("o_key").value.trim();btn.disabled=true;btn.textContent="Loading…";
+ const inp=$("o_key"),key=(inp?inp.value:keyGet()).trim();
+ if(!key){webMsg="Enter your orders key.";return renderAdmin()}
+ webBusy=true;if(btn){btn.disabled=true;btn.textContent="Loading…"}
  try{
   const res=await fetch(MAIL_URL,{method:"POST",body:JSON.stringify({action:"orders",key})}),j=await res.json();
-  if(j.orders){WEB=j.orders;webMsg=WEB.length?"":"No website orders yet.";try{localStorage.setItem("aura_orders_key",key)}catch(e){}}
-  else{WEB=null;webMsg="Wrong key. It must match ORDERS_KEY in your script."}
+  if(j.orders){WEB=j.orders;webMsg="";try{localStorage.setItem("aura_orders_key",key)}catch(e){}}
+  else{WEB=null;webMsg=j.error==="locked"?"Too many wrong keys. Try again in 15 minutes.":"Wrong key. It must match ORDERS_KEY in your script.";if(j.error==="key"){try{localStorage.removeItem("aura_orders_key")}catch(e){}}}
  }catch(e){webMsg="Couldn’t load. Check that the newest script is deployed."}
- renderAdmin();
+ webBusy=false;renderAdmin();
 }
+// what was ordered: from the saved data, or read back from the text for older orders
+function webItems(o){
+ try{const a=JSON.parse(o[11]);if(Array.isArray(a))return a.map(x=>({id:+x.id,c:String(x.c||""),s:String(x.s||""),q:+x.q||1}))}catch(e){}
+ return String(o[8]||"").split(", ").map(t=>{const k=t.match(/^(.+) (\S+) x(\d+)$/),p=k&&PRODUCTS.find(x=>x.name===k[1]);if(!p)return null;const u=k[2].split("/");return{id:p.id,c:u.length>1?u[0]:"",s:u[u.length-1],q:+k[3]}}).filter(Boolean);
+}
+const thumbs=items=>`<div class="ots">${items.map(i=>{const p=PRODUCTS.find(x=>x.id===i.id);return p?`<span class="ot" title="${esc(p.name)}${i.c?" · "+esc(i.c):""}${i.s?" · "+esc(i.s):""}">${pic(p,i.c||undefined)}${i.q>1?`<i class="oq">×${i.q}</i>`:""}</span>`:""}).join("")}</div>`;
+const ordChk=(k,id,st)=>`<div class="chk">${["Paid","Delivered","Cancelled"].map(x=>`<label><input type="checkbox" ${st===x?"checked":""} onchange="setOrd('${k}',${q(id)},'${x}',this.checked)"> ${x}</label>`).join("")}</div>`;
+function setOrd(k,id,x,on){const v=on?x:"New";if(k==="l")setSt(String(id),v).then(()=>renderAdmin());else webStatus(+id,v)}
+async function webStatus(i,v){
+ const o=WEB&&WEB[i];if(!o)return;const was=o[10];o[10]=v;renderAdmin();
+ try{const r=await fetch(MAIL_URL,{method:"POST",body:JSON.stringify({action:"status",key:keyGet(),row:o[12],no:o[1],status:v})}),j=await r.json();if(!j.ok)throw 0}
+ catch(e){o[10]=was;renderAdmin();flash("Couldn’t update. Deploy the newest script.")}
+}
+function allOrders(){
+ const a=sales.map(s=>({k:"l",id:s._id,ts:+s.ts||0,st:s.status||"New",s}));
+ const w=(WEB||[]).map((o,i)=>({k:"w",id:i,ts:+o[13]||0,st:STATUS.includes(o[10])?o[10]:"New",o}));
+ return a.concat(w).sort((x,y)=>y.ts-x.ts);
+}
+
 function vCheck(){return`<h2 class="h3" style="margin-top:0">Check an order</h2><div class="card2 fm"><label>Paste the customer’s WhatsApp message<textarea id="k_in" rows="8"></textarea></label><button class="cta" onclick="checkOrder()">Show the real total</button><div id="k_out" class="msg"></div></div>`}
 function checkOrder(){
  const out=$("k_out"),k=$("k_in").value.match(/Check: ([\dx.]+)\|([^|\n]+)\|([A-Z0-9_-]*)/);
@@ -514,7 +543,7 @@ function renderAdmin(){
  A.querySelectorAll(".an button").forEach(b=>b.setAttribute("aria-current",b.dataset.k===(["over","codes","set","check"].includes(tab)?"more":tab)));
  const B=$("ab"),st=B.scrollTop;
  B.innerHTML=(unpub()&&tab!=="pub"?`<div class="card2 top"><span>Customers can’t see your changes yet.</span><button class="cta sm" onclick="tab='pub';renderAdmin()">Publish</button></div>`:"")+(["over","codes","set","check"].includes(tab)?`<button class="lnk" onclick="tab='more';renderAdmin()">← Back</button>`:"")+(tab==="sales"?webCard():"")+({check:vCheck,sec:vSec,more:vMore,pub:pubCard,over:vOver,prod:vProd,sales:vSales,codes:vCodes,set:vSet})[tab]();
- B.scrollTop=st;if(tab==="sales")fillSizes();if(tab==="prod"&&view==="edit"&&sizeAdd&&$("a_newsize"))$("a_newsize").focus();
+ B.scrollTop=st;if(tab==="sales")fillSizes();if(tab==="sales"&&!WEB&&!webBusy&&!webMsg&&keyGet())loadOrders(null);if(tab==="prod"&&view==="edit"&&sizeAdd&&$("a_newsize"))$("a_newsize").focus();
 }
 function vOver(){
  const L=live(),rev=L.reduce((x,s)=>x+s.price*s.qty,0),units=L.reduce((x,s)=>x+s.qty,0),top={};
@@ -591,12 +620,16 @@ function vEdit(){
  <p class="err" id="a_err"></p><button class="cta" id="a_save" onclick="saveP()">Save product</button>`;
 }
 function vSales(){
- const cnt=k=>k==="All"?sales.length:sales.filter(s=>(s.status||"New")===k).length;
- const list=sales.filter(s=>saleF==="All"||(s.status||"New")===saleF).sort((a,b)=>b.ts-a.ts);
+ const all=allOrders(),cnt=k=>k==="All"?all.length:all.filter(x=>x.st===k).length;
+ const list=all.filter(x=>saleF==="All"||x.st===saleF);
+ const card=x=>{
+  const st=x.st,dot=`<span><i class="dot" style="background:${SCOL[st]}"></i>${st}</span>`;
+  if(x.k==="w"){const o=x.o;return`<div class="card2"><div class="top"><b>${esc(o[2])}</b><b>${m(+o[9]||0)}</b></div><div class="msg">${esc(o[0])} · No. ${esc(o[1])} <span class="pill">Website</span></div>${thumbs(webItems(o))}<p style="margin:0">${esc(o[8])}</p><p class="msg" style="margin:8px 0 0">${[o[3],o[4],o[5],o[6],o[7]].filter(Boolean).map(esc).join("<br>")}</p><div style="margin-top:12px">${dot}</div>${ordChk("w",x.id,st)}</div>`}
+  const s=x.s;return`<div class="card2"><div class="top"><b>${esc(s.name)}${s.color?" · "+esc(s.color):""} × ${+s.qty}</b><b>${m(s.price*s.qty)}</b></div><div class="msg">${s.size?"Size "+esc(s.size)+" · ":""}${esc(new Date(s.ts).toLocaleDateString())}${s.cust?" · "+esc(s.cust):""}</div>${thumbs([{id:s.pid,c:s.color||"",s:s.size,q:s.qty}])}<div class="top">${dot}<button class="lnk" onclick="delS(${q(s._id)})">${delId===s._id?"Tap again to delete":"Delete"}</button></div>${ordChk("l",s._id,st)}</div>`};
  return`<div class="top"><h2 class="h3" style="margin:0">Orders</h2><button class="cta sm" onclick="saleOpen=!saleOpen;renderAdmin()">${saleOpen?"Close":"+ Log sale"}</button></div><div style="height:14px"></div>`+
  (saleOpen?`<div class="card2 fm"><label>Product<select id="s_p" onchange="fillSizes()">${PRODUCTS.map(p=>`<option value="${+p.id}">${esc(p.name)}</option>`).join("")}</select></label><label id="s_cw" hidden>Color<select id="s_c"></select></label><label>Size<select id="s_size"></select></label><label>Quantity<input id="s_q" type="number" inputmode="numeric" min="1" value="1"></label><label>Price each (USD, optional)<input id="s_price" type="number" inputmode="decimal" min="0" placeholder="Store price if empty"></label><label>Customer (optional)<input id="s_cust" maxlength="80"></label><label>Status<select id="s_st">${sel(STATUS.map(x=>[x,x]),"New")}</select></label><p class="err" id="s_err"></p><button class="cta" onclick="addS()">Save sale</button></div>`:"")+
  `<div class="bar" style="margin-bottom:14px">${["All",...STATUS].map(k=>`<button class="chip" aria-pressed="${k===saleF}" onclick="saleF='${k}';renderAdmin()">${k} · ${cnt(k)}</button>`).join("")}</div>`+
- (list.length?list.map(s=>{const st=s.status||"New";return`<div class="card2"><div class="top"><b>${esc(s.name)}${s.color?" · "+esc(s.color):""} × ${+s.qty}</b><b>${m(s.price*s.qty)}</b></div><div class="msg">${s.size?"Size "+esc(s.size)+" · ":""}${esc(new Date(s.ts).toLocaleDateString())}${s.cust?" · "+esc(s.cust):""}</div><div class="top" style="margin-top:12px"><span><i class="dot" style="background:${SCOL[st]}"></i><select class="sel" onchange="setSt(${q(s._id)},this.value)">${sel(STATUS.map(x=>[x,x]),st)}</select></span><button class="lnk" onclick="delS(${q(s._id)})">${delId===s._id?"Tap again to delete":"Delete"}</button></div></div>`}).join(""):`<p class="msg">No orders here yet.</p>`);
+ (list.length?list.map(card).join(""):`<p class="msg">No orders here yet.</p>`);
 }
 
 function vCodes(){
